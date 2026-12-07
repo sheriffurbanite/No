@@ -350,6 +350,11 @@ html,body{overscroll-behavior:none}
 .pwwa svg{width:28px;height:28px;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
 .pwwa b{display:block;font:800 .74rem var(--body);letter-spacing:.3px;line-height:1.1}
 .pwwa small{display:block;font:600 .62rem var(--mono);opacity:.92;margin-top:2px}
+/* location globe */
+.gglobe{margin-top:8px;padding:8px 8px 6px;border-radius:14px;border:1px solid rgba(41,224,255,.3);background:radial-gradient(circle at 50% 40%,rgba(30,60,140,.35),rgba(5,8,16,.95) 70%);box-shadow:0 0 24px rgba(41,224,255,.12)}
+.gglobe canvas{display:block;width:100%;height:170px}
+.ggl{margin-top:2px;text-align:center;font:700 .68rem var(--mono);letter-spacing:.6px;color:var(--gold)}
+.ggl small{display:block;margin-top:1px;font:500 .58rem var(--mono);color:var(--mute);letter-spacing:.4px}
 </style>
 </head>
 <body>
@@ -394,6 +399,7 @@ html,body{overscroll-behavior:none}
         </div>
         <div class="steplog" id="geoLog" aria-live="polite"></div>
         <div class="gbadge" id="geoBadge" hidden aria-live="polite"><svg class="gcheck" viewBox="0 0 52 52" aria-hidden="true"><rect class="gbox" pathLength="1" x="3" y="3" width="46" height="46" rx="11"/><path class="gmark" id="gMark" pathLength="1" d="M15 27l8 8 15-17"/></svg><div><b id="gbT"></b><span id="gbS"></span></div></div>
+        <div class="gglobe" id="geoGlobeWrap" hidden><canvas id="geoGlobe" aria-label="Globe showing your location"></canvas><div class="ggl" id="geoGlobeLbl"></div></div>
         <div class="sloc" id="geoResult" hidden></div>
         <div class="sloc" id="geoCountry" hidden style="border-color:rgba(41,224,255,.45);background:rgba(41,224,255,.08);color:var(--txt);font-size:.9rem;text-align:center;margin-top:8px"></div>
         <div class="term ack" id="ackTerm" hidden>
@@ -412,7 +418,7 @@ html,body{overscroll-behavior:none}
         <div class="pwask" id="pwAsk">
           <div class="pwq">Do you have the password for this room?</div>
           <div class="pwb"><button type="button" class="pwbtn" id="pwYes">YES, I HAVE IT</button><button type="button" class="pwbtn no" id="pwNo">NO</button></div>
-          <div class="pwa" id="pwAns" hidden><span id="pwTxt"></span> <a id="pwWa" class="pwwa" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2z"/><path fill="#17b955" d="M8.4 7.3c.3-.4.7-.4 1-.4l.6 1.3c.1.3 0 .5-.2.7l-.4.5c.8 1.5 1.9 2.5 3.4 3.2l.5-.6c.2-.2.4-.3.7-.2l1.3.6c.2.1.3.4.2.7-.2 1-1 1.6-2 1.5-3.1-.4-5.5-2.8-6-5.8-.1-.7.2-1.2.9-1.5z"/></svg><span><b>Chat on WhatsApp</b><small>+254 102 229 135</small></span></a></div>
+          <div class="pwa" id="pwAns" hidden><span id="pwTxt"></span> <a id="pwWa" class="pwwa" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2z"/><path fill="#17b955" d="M8.4 7.3c.3-.4.7-.4 1-.4l.6 1.3c.1.3 0 .5-.2.7l-.4.5c.8 1.5 1.9 2.5 3.4 3.2l.5-.6c.2-.2.4-.3.7-.2l1.3.6c.2.1.3.4.2.7-.2 1-1 1.6-2 1.5-3.1-.4-5.5-2.8-6-5.8-.1-.7.2-1.2.9-1.5z"/></svg><span><b>Chat on WhatsApp</b><small>+254 136 345 616</small></span></a></div>
         </div>
         <div class="term" id="term">
           <div class="tbar">
@@ -717,9 +723,9 @@ function jget(url,ms){
     .then(function(r){clearTimeout(t);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()},function(e){clearTimeout(t);throw e});
 }
 var GEO_SRC=[
-  {n:'ipinfo.io',u:'https://ipinfo.io/json',m:function(j){return{ip:j.ip,city:j.city,cc:j.country,tz:j.timezone}}},
-  {n:'ipwho.is',u:'https://ipwho.is/',m:function(j){if(j.success===false)throw 0;return{ip:j.ip,city:j.city,cc:j.country_code,country:j.country,tz:j.timezone&&j.timezone.id}}},
-  {n:'ipapi.co',u:'https://ipapi.co/json/',m:function(j){if(j.error)throw 0;return{ip:j.ip,city:j.city,cc:j.country_code,country:j.country_name,tz:j.timezone}}}
+  {n:'ipinfo.io',u:'https://ipinfo.io/json',m:function(j){var l=String(j.loc||'').split(',');return{ip:j.ip,city:j.city,cc:j.country,tz:j.timezone,lat:parseFloat(l[0]),lon:parseFloat(l[1])}}},
+  {n:'ipwho.is',u:'https://ipwho.is/',m:function(j){if(j.success===false)throw 0;return{ip:j.ip,city:j.city,cc:j.country_code,country:j.country,tz:j.timezone&&j.timezone.id,lat:j.latitude,lon:j.longitude}}},
+  {n:'ipapi.co',u:'https://ipapi.co/json/',m:function(j){if(j.error)throw 0;return{ip:j.ip,city:j.city,cc:j.country_code,country:j.country_name,tz:j.timezone,lat:j.latitude,lon:j.longitude}}}
 ];
 async function lookupGeo(onTry){
   for(var i=0;i<GEO_SRC.length;i++){
@@ -729,7 +735,7 @@ async function lookupGeo(onTry){
       if(g&&(g.city||g.cc||g.country)){
         var cn=g.country;
         try{if(!cn&&g.cc&&window.Intl&&Intl.DisplayNames)cn=new Intl.DisplayNames(['en'],{type:'region'}).of(g.cc)}catch(e){}
-        return{ip:g.ip||'',city:g.city||'',country:cn||g.cc||'',cc:(g.cc||'').toUpperCase(),tz:g.tz||'',src:S.n};
+        return{ip:g.ip||'',city:g.city||'',country:cn||g.cc||'',cc:(g.cc||'').toUpperCase(),tz:g.tz||'',lat:g.lat,lon:g.lon,src:S.n};
       }
     }catch(e){}
     await sleep(400);
@@ -764,6 +770,88 @@ function logStep(txt,cls){
   d.textContent=txt;
   el.appendChild(d);
   el.scrollTop=el.scrollHeight;
+}
+
+
+/* ---- animated globe: shown after the location scan, pins the user's location ---- */
+var GL={land:null,loading:false,raf:0,on:false,t0:0,lat:null,lon:null};
+async function buildLand(){
+  if(GL.land||GL.loading)return;GL.loading=true;
+  try{
+    var j=await jget('https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json',8000);
+    var sc=j.transform.scale,tr=j.transform.translate;
+    var arcs=j.arcs.map(function(a){var x=0,y=0;return a.map(function(p){x+=p[0];y+=p[1];return[x*sc[0]+tr[0],y*sc[1]+tr[1]]})});
+    var ring=function(ix){var out=[];ix.forEach(function(i){var a=i<0?arcs[~i].slice().reverse():arcs[i];if(out.length)a=a.slice(1);out=out.concat(a)});return out};
+    var oc=document.createElement('canvas');oc.width=720;oc.height=360;
+    var g=oc.getContext('2d');g.fillStyle='#fff';
+    var ob=j.objects.land,gs=ob.type==='GeometryCollection'?ob.geometries:[ob];
+    gs.forEach(function(o){
+      (o.type==='MultiPolygon'?o.arcs:[o.arcs]).forEach(function(poly){
+        g.beginPath();
+        poly.forEach(function(r){ring(r).forEach(function(q,k){var x=(q[0]+180)*2,y=(90-q[1])*2;if(k)g.lineTo(x,y);else g.moveTo(x,y)});g.closePath()});
+        g.fill('evenodd');
+      });
+    });
+    var px=g.getImageData(0,0,720,360).data,dots=[];
+    for(var la=-84;la<=84;la+=2.6){
+      var st=2.6/Math.max(.2,Math.cos(la*Math.PI/180));
+      for(var lo=-180;lo<180;lo+=st){
+        var x=Math.min(719,((lo+180)*2)|0),y=Math.min(359,((90-la)*2)|0);
+        if(px[(y*720+x)*4+3]>128)dots.push([la*Math.PI/180,lo*Math.PI/180]);
+      }
+    }
+    GL.land=dots;
+  }catch(e){GL.land=[]}
+  GL.loading=false;
+}
+function hideGlobe(){GL.on=false;cancelAnimationFrame(GL.raf);var w=$('geoGlobeWrap');if(w)w.hidden=true}
+function showGlobe(geo){
+  var w=$('geoGlobeWrap'),cv=$('geoGlobe');if(!w||!cv)return;
+  var la=parseFloat(geo&&geo.lat),lo=parseFloat(geo&&geo.lon),has=isFinite(la)&&isFinite(lo);
+  GL.lat=has?la*Math.PI/180:null;GL.lon=has?lo*Math.PI/180:null;
+  var place=[geo&&geo.city,geo&&(geo.country||geo.cc)].filter(Boolean).join(', ');
+  $('geoGlobeLbl').innerHTML=has?'<svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg> '+esc(place||'Your location')+'<small>'+la.toFixed(2)+'°, '+lo.toFixed(2)+'°</small>':'Exact coordinates unavailable<small>'+esc(place||'location unknown')+'</small>';
+  w.hidden=false;GL.on=true;GL.t0=performance.now();
+  var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+  buildLand();
+  var cx=cv.getContext('2d'),spin0=Math.random()*6.28;
+  cancelAnimationFrame(GL.raf);
+  function frame(ts){
+    if(!GL.on||$('geoPanel').hidden)return;
+    GL.raf=requestAnimationFrame(frame);
+    var d=Math.min(2,window.devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
+    if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}
+    cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,W,H);
+    var t=(ts-GL.t0)/1000,R=Math.min(W,H)*.46,X0=W/2,Y0=H/2;
+    // spin fast, then ease onto the user's location and keep a slow sway
+    var k=rm?1:Math.min(1,t/3.2),e=1-Math.pow(1-k,3);
+    var tgtLon=has?GL.lon:0,tgtLat=has?Math.max(-.9,Math.min(.9,GL.lat))*.8:.3;
+    var lon0=(spin0+t*1.6*(1-e))*(1-e)+tgtLon*e+(rm?0:Math.sin(t*.7)*.05*e);
+    // keep the spinning phase continuous: unwrap toward target
+    var lat0=.3*(1-e)+tgtLat*e,sl=Math.sin(lat0),cl=Math.cos(lat0);
+    function P(la,lo){var dl=lo-lon0,c=sl*Math.sin(la)+cl*Math.cos(la)*Math.cos(dl);return[X0+R*Math.cos(la)*Math.sin(dl),Y0-R*(cl*Math.sin(la)-sl*Math.cos(la)*Math.cos(dl)),c]}
+    var gr=cx.createRadialGradient(X0-R*.3,Y0-R*.35,R*.1,X0,Y0,R);gr.addColorStop(0,'rgba(40,90,200,.55)');gr.addColorStop(1,'rgba(8,14,40,.95)');
+    cx.fillStyle=gr;cx.beginPath();cx.arc(X0,Y0,R,0,6.2832);cx.fill();
+    cx.strokeStyle='rgba(41,224,255,.55)';cx.lineWidth=1.2;cx.shadowColor='rgba(41,224,255,.8)';cx.shadowBlur=14;cx.stroke();cx.shadowBlur=0;
+    cx.lineWidth=.6;cx.strokeStyle='rgba(120,160,255,.16)';
+    var a,b;
+    for(a=-60;a<=60;a+=30){cx.beginPath();var pen=false;for(b=-180;b<=180;b+=6){var q=P(a*Math.PI/180,b*Math.PI/180);if(q[2]>0){if(pen)cx.lineTo(q[0],q[1]);else{cx.moveTo(q[0],q[1]);pen=true}}else pen=false}cx.stroke()}
+    for(a=-180;a<180;a+=30){cx.beginPath();var pen2=false;for(b=-90;b<=90;b+=6){var q2=P(b*Math.PI/180,a*Math.PI/180);if(q2[2]>0){if(pen2)cx.lineTo(q2[0],q2[1]);else{cx.moveTo(q2[0],q2[1]);pen2=true}}else pen2=false}cx.stroke()}
+    var L=GL.land||[],i;
+    for(i=0;i<L.length;i++){var p=P(L[i][0],L[i][1]);if(p[2]<=0)continue;cx.fillStyle='rgba(90,220,255,'+(.25+.6*p[2])+')';var s=.7+p[2]*1.1;cx.fillRect(p[0]-s/2,p[1]-s/2,s,s)}
+    if(!L.length&&GL.loading===false&&GL.land){cx.fillStyle='rgba(139,150,176,.7)';cx.font='600 9px ui-monospace,monospace';cx.textAlign='center';cx.fillText('land map offline',X0,Y0+R+(H-Y0-R)/2+3)}
+    if(has){
+      var m=P(GL.lat,GL.lon);
+      if(m[2]>0){
+        var pu=(t*1.1)%1;
+        cx.strokeStyle='rgba(255,45,74,'+(1-pu)+')';cx.lineWidth=2;cx.beginPath();cx.arc(m[0],m[1],4+pu*20,0,6.2832);cx.stroke();
+        cx.strokeStyle='rgba(255,196,0,'+(.7*(1-((pu+.5)%1)))+')';cx.lineWidth=1.5;cx.beginPath();cx.arc(m[0],m[1],4+((pu+.5)%1)*20,0,6.2832);cx.stroke();
+        cx.shadowColor='#ff2d4a';cx.shadowBlur=14;cx.fillStyle='#ff2d4a';cx.beginPath();cx.arc(m[0],m[1],4.2,0,6.2832);cx.fill();
+        cx.shadowBlur=0;cx.fillStyle='#fff';cx.beginPath();cx.arc(m[0],m[1],1.7,0,6.2832);cx.fill();
+      }
+    }
+  }
+  GL.raf=requestAnimationFrame(frame);
 }
 
 var ackTok=0,CHK={};
@@ -814,7 +902,7 @@ async function startGeoScan(){
   $('geoBar').style.width='0%';
   $('geoPct').textContent='0%';
   $('geoLog').innerHTML='';
-  ackTok++;resetChecks();$('geoBadge').hidden=true;$('ackTerm').hidden=true;$('ackLog').innerHTML='';
+  hideGlobe();ackTok++;resetChecks();$('geoBadge').hidden=true;$('ackTerm').hidden=true;$('ackLog').innerHTML='';
 
   var steps=[
     {p:8,  t:'Initializing device probe',     w:'reading network interface',  log:'> [1/8] device probe started',          cls:'wl', wait:700},
@@ -888,6 +976,7 @@ async function startGeoScan(){
   $('geoTt').textContent='Scan complete';
   $('geoW').textContent=passed?'all checks passed':'checks incomplete';
   showScanResult(geo,!passed);
+  showGlobe(geo);
   $('geoContinue').hidden=false;$('geoContinue').disabled=!passed;
   $('geoContinue').textContent=passed?'CONTINUE TO SITES':'COMPLETE ALL CHECKS TO CONTINUE';
   $('geoRetry').hidden=false;
@@ -964,7 +1053,7 @@ $('pwYes').onclick=function(){
 $('pwNo').onclick=function(){
   $('pwNo').classList.add('on');$('pwYes').classList.remove('on');
   $('pwTxt').textContent='No problem. Sheriff Topgan is the owner of this app. Message him on WhatsApp to request access.';
-  var w=$('pwWa');w.href='https://wa.me/254102229135?text='+encodeURIComponent('Hello Sheriff, I would like the password for '+(SITE?SITE.n:'a room')+'.');
+  var w=$('pwWa');w.href='https://wa.me/254136345616?text='+encodeURIComponent('Hello Sheriff, I would like the password for '+(SITE?SITE.n:'a room')+'.');
   w.hidden=false;$('pwAns').hidden=false;
 };
 $('authBack').onclick=function(){SITE=null;window.__siteSel=null;showPick()};
